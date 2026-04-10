@@ -37,8 +37,11 @@ public class ConsumerSetting {
     private String implClass;
 
     public void afterProperties() {
-        Assert.notNull(queue, "A property 'queue' of  consumer setting isn't specified");
-        Assert.notNull(implClass, "A property 'implClass' of  consumer setting isn't specified");
+        Assert.notNull(queue, "A property 'queue' of consumer setting isn't specified.");
+        Assert.notNull(implClass, "A property 'implClass' of consumer setting isn't specified.");
+        Assert.isTrue(pollSize == null || pollSize > 0, "A property 'pollSize' of consumer setting must be greater than 0.");
+        Assert.isTrue(pollInterval == null || pollInterval >= 0, "A property 'pollInterval' of consumer setting must not be negative.");
+        Assert.isTrue(consumerNum == null || consumerNum > 0, "A property 'consumerNum' of consumer setting must be greater than 0.");
         name = name != null ? name : queue;
         groupName = groupName != null ? groupName : "default";
         prefix = prefix != null ? prefix : "queue:";
