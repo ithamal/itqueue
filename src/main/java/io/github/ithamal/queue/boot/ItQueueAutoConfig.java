@@ -103,6 +103,9 @@ public class ItQueueAutoConfig {
         ConsumersContainer consumersContainer = consumersContainerLifecycle.getConsumerServer();
         for (MessageHandler<?> handler : messageHandlerProvider.getHandlers()) {
             MessageHandlerBind annotation = getHandlerAnnotation(handler);
+            if (annotation == null) {
+                continue;
+            }
             for (String pattern : annotation.value()) {
                 List<ConsumerGroup> consumerGroups = consumerManager.findConsumers(pattern);
                 for (ConsumerGroup consumerGroup : consumerGroups) {

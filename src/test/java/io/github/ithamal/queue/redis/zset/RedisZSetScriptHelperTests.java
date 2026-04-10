@@ -23,7 +23,7 @@ public class RedisZSetScriptHelperTests {
         LettuceConnectionFactory connectionFactory = createConnectionFactory();
         RedisQueueKeysBuilder keysBuilder = new RedisQueueKeysBuilder("mq:", "test");
         for (int i = 0; i < 10; i++) {
-            RedisZSetScriptHelper.print(RedisZSetScriptHelper.generateSequenceId(connectionFactory, keysBuilder, "a", 60));
+            System.out.println(RedisZSetScriptHelper.generateSequenceId(connectionFactory, keysBuilder, "a", 60));
         }
     }
 
@@ -32,7 +32,7 @@ public class RedisZSetScriptHelperTests {
         LettuceConnectionFactory connectionFactory = createConnectionFactory();
         RedisQueueKeysBuilder keysBuilder = new RedisQueueKeysBuilder("mq:", "test");
         for (int i = 0; i < 10; i++) {
-            RedisZSetScriptHelper.print(RedisZSetScriptHelper.put(connectionFactory, keysBuilder,
+            System.out.println(RedisZSetScriptHelper.put(connectionFactory, keysBuilder,
                     String.valueOf(i).getBytes(), ("a" + i).getBytes()));
         }
     }

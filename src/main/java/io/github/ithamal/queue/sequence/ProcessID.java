@@ -1,5 +1,7 @@
 package io.github.ithamal.queue.sequence;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.util.StringUtils;
 
 import java.lang.management.ManagementFactory;
@@ -7,6 +9,8 @@ import java.security.AccessController;
 import java.security.PrivilegedAction;
 
 public class ProcessID {
+
+    private static final Logger logger = LoggerFactory.getLogger(ProcessID.class);
 
     private static int processId;
 
@@ -26,6 +30,7 @@ public class ProcessID {
                 });
             }
         } catch (SecurityException e) {
+            logger.warn("SecurityManager denied access to system property '{}'", propertiesName, e);
         }
         //没有配置gateid就取程序进程号
         if(!StringUtils.hasText(value)) {
@@ -36,9 +41,9 @@ public class ProcessID {
         }
 
         try{
-            processId = Integer.valueOf(value);
+            processId = Integer.parseInt(value);
         }catch(Exception e){
-
+            logger.warn("Failed to parse process ID from value '{}'", value, e);
         }
     }
 

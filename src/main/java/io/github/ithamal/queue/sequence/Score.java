@@ -2,7 +2,6 @@ package io.github.ithamal.queue.sequence;
 
 import java.io.Serializable;
 import java.nio.ByteBuffer;
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -97,30 +96,5 @@ public class Score implements Serializable {
     public String toString() {
         return String.valueOf(value);
     }
-
-    public static void main(String[] args) throws InterruptedException {
-        // 127
-        double before = 0;
-        for (int year = 23; year <= 23; year++) {
-            double value = toDouble(year, 12, 31, 23, 59, 59, 16383, 0x7ffffff - 16383);
-            System.out.println(value);
-            double current = value;
-            if (current <= before) {
-                System.out.println("异常:" + current + "," + before);
-            }
-            System.out.println(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Score(value).getTime()));
-        }
-        for (int i = 0; i < 1000000; i++) {
-            double current = Score.create(1, i).getDoubleValue();
-            if (current <= before) {
-                System.out.println("异常:" + current + "," + before);
-            }
-//            System.out.println(current);
-            before = current;
-        }
-        System.out.println("完成");
-    }
-
-
 }
 

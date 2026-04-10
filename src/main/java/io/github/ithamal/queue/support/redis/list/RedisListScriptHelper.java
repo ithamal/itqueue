@@ -87,18 +87,4 @@ public class RedisListScriptHelper {
             return connection.eval(script, ReturnType.INTEGER, 7, keysAndArgs.toArray(new byte[0][]));
         }
     }
-
-    public static void print(Object result) {
-        if (result instanceof List) {
-            for (Object o : ((List) result)) {
-                if (o instanceof byte[]) {
-                    System.out.println(new String((byte[]) o));
-                } else {
-                    System.out.println(result);
-                }
-            }
-        } else {
-            System.out.println(result);
-        }
-    }
 }

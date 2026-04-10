@@ -4,7 +4,6 @@ import org.springframework.util.Assert;
 
 import java.io.Serializable;
 import java.nio.ByteBuffer;
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 
@@ -83,16 +82,5 @@ public class MsgId implements Serializable {
     public String toString() {
         return String.valueOf(value);
     }
-
-    public static void main(String[] args) {
-        System.out.println();
-        long value = toLong(23,12, 31, 23, 59, 59, 16383, 0x7ffffff - 16383);
-//        long value = toLong(22,10, 18, 10, 11, 12, 16383, 0x7ffffff - 16383);
-        value = create(16383, 0x7ffffff - 16383).getValue();
-        System.out.println(value);
-        System.out.println(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new MsgId(value).getTime()));
-    }
-
-
 }
 
