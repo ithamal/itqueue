@@ -23,7 +23,7 @@ public class RedisListScriptHelperTests {
         LettuceConnectionFactory connectionFactory = createConnectionFactory();
         RedisQueueKeysBuilder keysBuilder = new RedisQueueKeysBuilder("mq:", "test");
         for (int i = 0; i < 10; i++) {
-            RedisListScriptHelper.print(RedisListScriptHelper.put(connectionFactory, keysBuilder,
+            System.out.println(RedisListScriptHelper.put(connectionFactory, keysBuilder,
                     String.valueOf(i).getBytes(), ("a" + i).getBytes()));
         }
     }

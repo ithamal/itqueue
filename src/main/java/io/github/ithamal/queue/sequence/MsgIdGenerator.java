@@ -24,13 +24,4 @@ public class MsgIdGenerator {
         int sequenceVal = sequenceNumber.next();
         return MsgId.fromTimestamp(timeMillis, nodeId, sequenceVal);
     }
-
-    public static void main(String[] args) {
-        SequenceNumber sequenceNumber = new SimpleSequenceNumber(0);
-        MsgIdGenerator generator = new MsgIdGenerator(0, sequenceNumber);
-        for (int i = 0; i < 1000; i++) {
-            System.out.println(generator.create().getValue());
-//            System.out.println(Long.toUnsignedString(generator.create().getValue()));
-        }
-    }
 }
