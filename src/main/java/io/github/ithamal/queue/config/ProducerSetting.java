@@ -31,9 +31,10 @@ public class ProducerSetting {
     private Integer nodeId;
 
     public void afterProperties() {
-        Assert.notNull(queue, "A property 'queue' of  producer setting isn't specified.");
-        Assert.notNull(implClass, "A property 'implClass' of  producer setting isn't specified.");
-        Assert.isTrue(nodeId == null || nodeId < 16383, "A property 'nodeId' of  producer setting must less than 16383.");
+        Assert.notNull(queue, "A property 'queue' of producer setting isn't specified.");
+        Assert.notNull(implClass, "A property 'implClass' of producer setting isn't specified.");
+        Assert.isTrue(nodeId == null || (nodeId >= 0 && nodeId <= 16383), "A property 'nodeId' of producer setting must be between 0 and 16383.");
+        Assert.isTrue(reserveDays >= 0, "A property 'reserveDays' of producer setting must not be negative.");
         name = name != null ? name : queue;
         prefix = prefix != null ? prefix : "queue:";
         serializer = serializer != null ? serializer : "json";
