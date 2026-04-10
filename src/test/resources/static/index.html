@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>itqueue Demo - Producer/Consumer</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #333; }
+        .header { background: #1a73e8; color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 24px; margin-bottom: 4px; }
+        .header p { opacity: 0.85; font-size: 14px; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .panel { background: white; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); padding: 20px; }
+        .panel h2 { font-size: 18px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #e0e0e0; }
+        .panel h2.producer { border-color: #1a73e8; color: #1a73e8; }
+        .panel h2.consumer { border-color: #0d9488; color: #0d9488; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #555; }
+        input, select { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        input:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.2); }
+        .btn { padding: 10px 20px; border: none; border-radius: 4px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        .btn-primary { background: #1a73e8; color: white; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-success { background: #0d9488; color: white; }
+        .btn-success:hover { background: #0a7a70; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-group { display: flex; gap: 8px; margin-top: 12px; }
+        .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: #f8f9fa; border-radius: 6px; padding: 12px; text-align: center; }
+        .stat-card .number { font-size: 28px; font-weight: 700; }
+        .stat-card .label { font-size: 12px; color: #666; margin-top: 4px; }
+        .stat-card.produced .number { color: #1a73e8; }
+        .stat-card.consumed .number { color: #0d9488; }
+        .stat-card.errors .number { color: #dc3545; }
+        .message-list { max-height: 400px; overflow-y: auto; border: 1px solid #e0e0e0; border-radius: 4px; }
+        .message-item { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; font-size: 13px; }
+        .message-item:last-child { border-bottom: none; }
+        .message-item:nth-child(even) { background: #fafafa; }
+        .message-item .msg-id { color: #999; font-size: 11px; }
+        .message-item .msg-payload { font-weight: 600; margin: 2px 0; }
+        .message-item .msg-meta { color: #666; font-size: 11px; }
+        .empty { padding: 30px; text-align: center; color: #999; }
+        .full-width { grid-column: 1 / -1; }
+        .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+        .status-dot.green { background: #28a745; }
+        .status-dot.red { background: #dc3545; }
+        .log-area { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 12px; max-height: 200px; overflow-y: auto; margin-top: 12px; }
+        .log-entry { margin-bottom: 4px; }
+        .log-entry .time { color: #6a9955; }
+        .log-entry .level-info { color: #569cd6; }
+        .log-entry .level-error { color: #f44747; }
+        .log-entry .level-success { color: #4ec9b0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>itqueue Demo</h1>
+        <p>In-memory message queue with JDK backend - Producer / Consumer demonstration</p>
+    </div>
+
+    <div class="container">
+        <!-- Stats -->
+        <div class="panel full-width">
+            <div class="stats">
+                <div class="stat-card produced">
+                    <div class="number" id="producedCount">0</div>
+                    <div class="label">Messages Produced</div>
+                </div>
+                <div class="stat-card consumed">
+                    <div class="number" id="consumedCount">0</div>
+                    <div class="label">Messages Consumed</div>
+                </div>
+                <div class="stat-card errors">
+                    <div class="number" id="errorCount">0</div>
+                    <div class="label">Errors</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Producer Panel -->
+        <div class="panel">
+            <h2 class="producer">Producer</h2>
+            <div class="form-group">
+                <label>Send Single Message</label>
+                <input type="text" id="messageInput" placeholder="Type your message here..." />
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="sendMessage()">Send Message</button>
+            </div>
+
+            <hr style="margin: 16px 0; border: none; border-top: 1px solid #eee;" />
+
+            <div class="form-group">
+                <label>Batch Send</label>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="batchPrefix" placeholder="Message prefix" value="batch-msg" style="flex: 2;" />
+                    <input type="number" id="batchCount" placeholder="Count" value="5" min="1" max="100" style="flex: 1;" />
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="sendBatch()">Send Batch</button>
+            </div>
+
+            <h3 style="margin-top: 16px; font-size: 14px; color: #555;">Produced Messages</h3>
+            <div class="message-list" id="producedList">
+                <div class="empty">No messages produced yet</div>
+            </div>
+        </div>
+
+        <!-- Consumer Panel -->
+        <div class="panel">
+            <h2 class="consumer">Consumer</h2>
+            <p style="font-size: 13px; color: #666; margin-bottom: 12px;">
+                <span class="status-dot green"></span>
+                Consumer group <strong>group1</strong> active with 2 consumers, auto-polling
+            </p>
+            <div class="btn-group" style="margin-bottom: 12px;">
+                <button class="btn btn-success" onclick="refreshConsumed()">Refresh</button>
+                <button class="btn btn-danger" onclick="clearAll()">Clear All</button>
+            </div>
+
+            <h3 style="font-size: 14px; color: #555;">Consumed Messages</h3>
+            <div class="message-list" id="consumedList">
+                <div class="empty">No messages consumed yet</div>
+            </div>
+        </div>
+
+        <!-- Log Panel -->
+        <div class="panel full-width">
+            <h2 style="border-color: #6c757d; color: #6c757d;">Activity Log</h2>
+            <div class="log-area" id="logArea">
+                <div class="log-entry"><span class="time">[--:--:--]</span> <span class="level-info">INFO</span> System ready. Waiting for messages...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let autoRefreshInterval;
+
+        function formatTime(ts) {
+            if (!ts) return '--:--:--';
+            const d = new Date(ts);
+            return d.toLocaleTimeString();
+        }
+
+        function addLog(level, msg) {
+            const area = document.getElementById('logArea');
+            const now = new Date().toLocaleTimeString();
+            const levelClass = level === 'ERROR' ? 'level-error' : level === 'SUCCESS' ? 'level-success' : 'level-info';
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="time">[${now}]</span> <span class="${levelClass}">${level}</span> ${msg}`;
+            area.appendChild(entry);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            if (!message) { addLog('ERROR', 'Message cannot be empty'); return; }
+            try {
+                const res = await fetch('/api/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    addLog('SUCCESS', `Produced: "${message}" (id: ${data.message.id})`);
+                    input.value = '';
+                    refreshAll();
+                } else {
+                    addLog('ERROR', `Failed to send: ${data.error}`);
+                }
+            } catch (e) {
+                addLog('ERROR', `Network error: ${e.message}`);
+            }
+        }
+
+        async function sendBatch() {
+            const prefix = document.getElementById('batchPrefix').value.trim() || 'batch-msg';
+            const count = parseInt(document.getElementById('batchCount').value) || 5;
+            try {
+                const res = await fetch('/api/send-batch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prefix, count })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    addLog('SUCCESS', `Batch produced: ${data.count} messages with prefix "${prefix}"`);
+                    refreshAll();
+                } else {
+                    addLog('ERROR', `Batch failed: ${data.error}`);
+                }
+            } catch (e) {
+                addLog('ERROR', `Network error: ${e.message}`);
+            }
+        }
+
+        function renderProduced(messages) {
+            const list = document.getElementById('producedList');
+            if (!messages || messages.length === 0) {
+                list.innerHTML = '<div class="empty">No messages produced yet</div>';
+                return;
+            }
+            list.innerHTML = messages.slice().reverse().map(m => `
+                <div class="message-item">
+                    <div class="msg-id">ID: ${m.id}</div>
+                    <div class="msg-payload">${m.payload}</div>
+                    <div class="msg-meta">Sent at: ${formatTime(m.time)}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderConsumed(messages) {
+            const list = document.getElementById('consumedList');
+            if (!messages || messages.length === 0) {
+                list.innerHTML = '<div class="empty">No messages consumed yet</div>';
+                return;
+            }
+            list.innerHTML = messages.slice().reverse().map(m => `
+                <div class="message-item">
+                    <div class="msg-id">ID: ${m.id} | Consumer: ${m.consumer}</div>
+                    <div class="msg-payload">${m.payload}</div>
+                    <div class="msg-meta">Received at: ${formatTime(m.receivedAt)}</div>
+                </div>
+            `).join('');
+        }
+
+        async function refreshProduced() {
+            try {
+                const res = await fetch('/api/produced');
+                const data = await res.json();
+                document.getElementById('producedCount').textContent = data.count;
+                renderProduced(data.messages);
+            } catch (e) { /* silent */ }
+        }
+
+        async function refreshConsumed() {
+            try {
+                const res = await fetch('/api/consumed');
+                const data = await res.json();
+                document.getElementById('consumedCount').textContent = data.count;
+                renderConsumed(data.messages);
+            } catch (e) { /* silent */ }
+        }
+
+        async function refreshErrors() {
+            try {
+                const res = await fetch('/api/errors');
+                const data = await res.json();
+                document.getElementById('errorCount').textContent = data.count;
+            } catch (e) { /* silent */ }
+        }
+
+        function refreshAll() {
+            refreshProduced();
+            setTimeout(refreshConsumed, 500);
+            refreshErrors();
+        }
+
+        async function clearAll() {
+            try {
+                await fetch('/api/clear', { method: 'POST' });
+                addLog('INFO', 'All messages cleared');
+                refreshAll();
+            } catch (e) {
+                addLog('ERROR', `Clear failed: ${e.message}`);
+            }
+        }
+
+        // Enter key sends message
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // Auto-refresh consumed messages every 2 seconds
+        autoRefreshInterval = setInterval(() => {
+            refreshConsumed();
+            refreshErrors();
+        }, 2000);
+
+        // Initial load
+        refreshAll();
+    </script>
+</body>
+</html>
